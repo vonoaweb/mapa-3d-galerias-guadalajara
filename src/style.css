@@ -956,7 +956,10 @@ body.sidebar-collapsed #detail-card {
 
 .anchor-tag {
   position: absolute;
-  transform: translate(-50%, -100%);
+  left: 0;
+  top: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.14s ease;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1066,14 +1069,14 @@ body[data-theme='night'] .anchor-tag.street {
 #nav-pad {
   position: fixed;
   right: 14px;
-  bottom: 16px;
+  bottom: 14px;
   z-index: 35;
   padding: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  width: 148px;
+  width: 138px;
   border-radius: 16px;
 }
 
@@ -1173,10 +1176,29 @@ body[data-theme='night'] .nav-mode-btn.active {
   color: #ffffff;
 }
 
+@media (min-width: 981px) and (max-width: 1280px) {
+  #floor-switcher {
+    left: calc(50% + 92px);
+    padding: 4px 5px;
+    gap: 2px;
+  }
+
+  .floor-btn,
+  .dock-toggle {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+}
+
 /* ============================================================================
    MOBILE & TABLET RESPONSIVE LAYOUT (ZERO OVERLAPS DOWN TO 360px!)
    ============================================================================ */
 @media (max-width: 980px) {
+  body.detail-open #nav-pad {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   #nav-pad {
     right: 10px;
     bottom: 62px;

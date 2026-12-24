@@ -218,7 +218,7 @@ export function buildMallStructure(scene, mallData) {
     new THREE.MeshStandardMaterial({ map: subParkingTex, roughness: 0.9 })
   );
   seFloor.rotation.x = -Math.PI / 2;
-  seFloor.position.set(seDeckX, underdeckY, seDeckZ);
+  seFloor.position.set(seDeckX, -3.96, seDeckZ);
   seFloor.receiveShadow = true;
   desnivelGroup.add(seFloor);
 
@@ -235,6 +235,7 @@ export function buildMallStructure(scene, mallData) {
     desnivelColMat,
     desnivelCols.length
   );
+  desnivelColInst.frustumCulled = false;
   desnivelCols.forEach(([cx, cz], i) => {
     dummy.position.set(cx, underdeckY + 1.98, cz);
     dummy.rotation.set(0, 0, 0);
@@ -259,6 +260,7 @@ export function buildMallStructure(scene, mallData) {
     new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.38, metalness: 0.32 }),
     desnivelCars.length
   );
+  desnivelCarInst.frustumCulled = false;
   desnivelCars.forEach(([x, z, rot], i) => {
     dummy.position.set(x, underdeckY + 0.42, z);
     dummy.rotation.set(0, rot, 0);
@@ -323,7 +325,7 @@ export function buildMallStructure(scene, mallData) {
     new THREE.BoxGeometry(6.4, 0.36, 42.2),
     new THREE.MeshStandardMaterial({ map: woodDeckTex, roughness: 0.72 })
   );
-  gourmetDeck.position.set(20.8, -0.18, -65.2);
+  gourmetDeck.position.set(20.8, -0.14, -65.2);
   gourmetDeck.receiveShadow = true;
   pbGroup.add(gourmetDeck);
 
@@ -356,19 +358,33 @@ export function buildMallStructure(scene, mallData) {
   }
 
   // REAL Domo Central PB floor medallion at exact SVG circular rotunda (-17.3, 12.7)!
-  const runnerMat = new THREE.MeshStandardMaterial({ color: 0xe8decb, roughness: 0.28 });
+  const runnerMat = new THREE.MeshStandardMaterial({
+    color: 0xe8decb,
+    roughness: 0.28,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
   const runner = new THREE.Mesh(new THREE.PlaneGeometry(54, 4.4), runnerMat);
   runner.rotation.x = -Math.PI / 2;
-  runner.position.set(16.0, 0.02, 12.8);
+  runner.position.set(16.0, 0.04, 12.8);
   runner.receiveShadow = true;
   pbGroup.add(runner);
 
   const medallion = new THREE.Mesh(
     new THREE.PlaneGeometry(14.0, 14.0),
-    new THREE.MeshStandardMaterial({ map: medallionTex, transparent: true, roughness: 0.28, depthWrite: false })
+    new THREE.MeshStandardMaterial({
+      map: medallionTex,
+      transparent: true,
+      roughness: 0.28,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    })
   );
   medallion.rotation.x = -Math.PI / 2;
-  medallion.position.set(-17.3, 0.035, 12.7);
+  medallion.position.set(-17.3, 0.08, 12.7);
   pbGroup.add(medallion);
 
   // Verified open-corridor planters & benches (ZERO collision with any store!)
@@ -382,6 +398,7 @@ export function buildMallStructure(scene, mallData) {
     new THREE.MeshStandardMaterial({ color: 0xf8f7f4, roughness: 0.42 }),
     interiorPalmPts.length
   );
+  planterInst.frustumCulled = false;
   planterInst.castShadow = true;
   interiorPalmPts.forEach(([px, pz], i) => {
     dummy.position.set(px, 0.34, pz);
@@ -504,6 +521,7 @@ export function buildMallStructure(scene, mallData) {
     transparent: true,
     opacity: 0.56,
     side: THREE.DoubleSide,
+    depthWrite: false,
   });
   const livVestibule = new THREE.Group();
   livVestibule.position.set(84.6, 0, 13.8);
@@ -597,7 +615,7 @@ export function buildMallStructure(scene, mallData) {
     new THREE.BoxGeometry(6.4, 0.36, 42.2),
     new THREE.MeshStandardMaterial({ map: woodDeckTex, roughness: 0.72 })
   );
-  gourmetDeckN2.position.set(20.8, -0.18, -65.2);
+  gourmetDeckN2.position.set(20.8, -0.14, -65.2);
   gourmetDeckN2.receiveShadow = true;
   const gourmetRailE = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.05, 42.2), glassRailMat);
   gourmetRailE.position.set(23.9, 0.52, -65.2);
@@ -728,10 +746,16 @@ export function buildMallStructure(scene, mallData) {
   const dt = arch.diningTerrace;
   const diningFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(dt.w, dt.d),
-    new THREE.MeshStandardMaterial({ color: 0xfbf2e4, roughness: 0.42 })
+    new THREE.MeshStandardMaterial({
+      color: 0xfbf2e4,
+      roughness: 0.42,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    })
   );
   diningFloor.rotation.x = -Math.PI / 2;
-  diningFloor.position.set(dt.x, 0.03, dt.z);
+  diningFloor.position.set(dt.x, 0.06, dt.z);
   diningFloor.receiveShadow = true;
   n3Group.add(diningFloor);
 
@@ -840,6 +864,7 @@ export function buildMallStructure(scene, mallData) {
     transparent: true,
     opacity: 0.78,
     side: THREE.DoubleSide,
+    depthWrite: false,
   });
   const skylightGlassMat = new THREE.MeshPhysicalMaterial({
     color: 0xdff2fe,
@@ -896,6 +921,7 @@ export function buildMallStructure(scene, mallData) {
     transparent: true,
     opacity: 0.62,
     side: THREE.DoubleSide,
+    depthWrite: false,
   });
   const eastPyramid = new THREE.Mesh(new THREE.ConeGeometry(12.2, 7.2, 4), eastPyramidMat);
   eastPyramid.rotation.y = Math.PI / 4;
@@ -924,6 +950,7 @@ export function buildMallStructure(scene, mallData) {
     metalness: 0.06,
     transparent: true,
     opacity: 0.84,
+    depthWrite: false,
   });
   const hvacMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.52, metalness: 0.25 });
 

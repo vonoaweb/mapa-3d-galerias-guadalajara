@@ -25,7 +25,7 @@ async function initApp() {
   scene.background = new THREE.Color(0xe6eaef);
   scene.fog = new THREE.Fog(0xe6eaef, 420, 880);
 
-  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.5, 1650);
+  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1.5, 1450);
   camera.position.set(-28, 174, 240);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -49,16 +49,16 @@ async function initApp() {
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.085;
+  controls.dampingFactor = 0.10;
   controls.screenSpacePanning = false;
-  controls.zoomToCursor = true;
+  controls.zoomToCursor = false;
   controls.panSpeed = 1.15;
   controls.rotateSpeed = 0.72;
   controls.zoomSpeed = 1.15;
-  controls.maxPolarAngle = Math.PI * 0.465;
+  controls.maxPolarAngle = Math.PI * 0.44;
   controls.minPolarAngle = 0.02;
-  controls.minDistance = 16;
-  controls.maxDistance = 460;
+  controls.minDistance = 18;
+  controls.maxDistance = 420;
   controls.mouseButtons = {
     LEFT: THREE.MOUSE.PAN,
     MIDDLE: THREE.MOUSE.DOLLY,
@@ -180,11 +180,36 @@ async function initApp() {
     lookPt: new THREE.Vector3(),
   };
 
+  let dragMode = 'pan';
+  let isDraggingCanvas = false;
+  let pendingHover = null;
+  let hoverNeedsCheck = false;
+  let lastHoverCheckMs = 0;
+  let uiRectsDirty = true;
+  let cachedUiRects = [];
+
+  function syncControlsNoDamping() {
+    const prev = controls.enableDamping;
+    controls.enableDamping = false;
+    controls.update();
+    controls.enableDamping = prev;
+  }
+
+  function clearHoverState() {
+    hoverNeedsCheck = false;
+    if (state.hoveredStoreId !== null) {
+      state.hoveredStoreId = null;
+      storesApi.setHovered(null);
+    }
+    hoverTooltip.classList.add('hidden');
+  }
+
   function stopRouteTour() {
     if (!routeTour.active) return;
     routeTour.active = false;
     tourRouteBtn.textContent = '▶ Recorrer';
     tourRouteBtn.classList.remove('active');
+    syncControlsNoDamping();
   }
 
   const camTween = {
@@ -202,6 +227,7 @@ async function initApp() {
   }
 
   function flyTo(pos, target, duration = 0.6) {
+    syncControlsNoDamping();
     camTween.startPos.copy(camera.position);
     camTween.endPos.copy(pos);
     camTween.startTarget.copy(controls.target);
@@ -215,6 +241,7 @@ async function initApp() {
   controls.addEventListener('start', () => {
     camTween.active = false;
     stopRouteTour();
+    clearHoverState();
     if (state.isPlan2D) {
       state.isPlan2D = false;
       plan2dBtn.classList.remove('active');
@@ -235,6 +262,7 @@ async function initApp() {
     sidebarEl.setAttribute('aria-hidden', String(collapsed));
     document.body.classList.toggle('sidebar-collapsed', collapsed);
     collapsedLeftBar.classList.toggle('hidden', !collapsed);
+    uiRectsDirty = true;
     state.labelsDirty = true;
     syncCollapsedFilterBadge();
   }
@@ -247,6 +275,7 @@ async function initApp() {
     } else {
       collapsedFilterPill.classList.add('hidden');
     }
+    uiRectsDirty = true;
   }
 
   function togglePlan2D(forceState = null) {
@@ -506,6 +535,30 @@ async function initApp() {
     );
   }
 
+  function refreshUiRects() {
+    const rects = [topControlsEl.getBoundingClientRect(), floorSwitcherEl.getBoundingClientRect()];
+    const navPadEl = document.getElementById('nav-pad');
+    if (navPadEl) rects.push(navPadEl.getBoundingClientRect());
+    if (!sidebarEl.classList.contains('collapsed')) {
+      rects.push(sidebarEl.getBoundingClientRect());
+    } else if (!collapsedLeftBar.classList.contains('hidden')) {
+      rects.push(collapsedLeftBar.getBoundingClientRect());
+    }
+    if (!detailCard.classList.contains('hidden')) {
+      rects.push(detailCard.getBoundingClientRect());
+    }
+    cachedUiRects = rects;
+    uiRectsDirty = false;
+  }
+
+  function setLabelHidden(item) {
+    if (item.visible !== false) {
+      item.visible = false;
+      item.el.style.opacity = '0';
+      item.el.style.visibility = 'hidden';
+    }
+  }
+
   function updateAnchorLabelVisibility() {
     if (!state.showLabels) {
       labelsLayer.style.display = 'none';
@@ -517,17 +570,8 @@ async function initApp() {
     const h = window.innerHeight;
     const camDist = camera.position.distanceTo(controls.target);
 
-    const uiRects = [topControlsEl.getBoundingClientRect(), floorSwitcherEl.getBoundingClientRect()];
-    const navPadEl = document.getElementById('nav-pad');
-    if (navPadEl) uiRects.push(navPadEl.getBoundingClientRect());
-    if (!sidebarEl.classList.contains('collapsed')) {
-      uiRects.push(sidebarEl.getBoundingClientRect());
-    } else if (!collapsedLeftBar.classList.contains('hidden')) {
-      uiRects.push(collapsedLeftBar.getBoundingClientRect());
-    }
-    if (!detailCard.classList.contains('hidden')) {
-      uiRects.push(detailCard.getBoundingClientRect());
-    }
+    if (uiRectsDirty) refreshUiRects();
+    const uiRects = cachedUiRects;
 
     const placedBoxes = [];
 
@@ -545,7 +589,7 @@ async function initApp() {
       }
 
       if (!show) {
-        item.el.style.display = 'none';
+        setLabelHidden(item);
         continue;
       }
 
@@ -560,34 +604,41 @@ async function initApp() {
       projVec.project(camera);
 
       if (projVec.z > 1 || projVec.z < -1) {
-        item.el.style.display = 'none';
+        setLabelHidden(item);
         continue;
       }
 
       const sx = (projVec.x * 0.5 + 0.5) * w;
       const sy = (-projVec.y * 0.5 + 0.5) * h;
 
-      const bw = Math.min(175, Math.max(105, item.el.textContent.length * 7.2));
-      const bh = 28;
+      if (item.w === undefined) {
+        item.w = Math.min(180, item.el.textContent.length * 6.8 + 20);
+        item.h = 26;
+      }
+      const bw = item.w;
+      const bh = item.h;
       const box = { left: sx - bw * 0.5, right: sx + bw * 0.5, top: sy - bh, bottom: sy };
 
       if (box.left < 8 || box.right > w - 8 || box.top < 8 || box.bottom > h - 8) {
-        item.el.style.display = 'none';
+        setLabelHidden(item);
         continue;
       }
       if (uiRects.some((r) => rectsOverlap(box, r, 8))) {
-        item.el.style.display = 'none';
+        setLabelHidden(item);
         continue;
       }
       if (placedBoxes.some((b) => rectsOverlap(box, b, 4))) {
-        item.el.style.display = 'none';
+        setLabelHidden(item);
         continue;
       }
 
       placedBoxes.push(box);
-      item.el.style.display = 'inline-flex';
-      item.el.style.left = `${sx.toFixed(1)}px`;
-      item.el.style.top = `${sy.toFixed(1)}px`;
+      item.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      if (item.visible !== true) {
+        item.visible = true;
+        item.el.style.visibility = 'visible';
+        item.el.style.opacity = '1';
+      }
     }
   }
 
@@ -764,6 +815,8 @@ async function initApp() {
     document.getElementById('detail-hours').textContent = s.hours;
 
     detailCard.classList.remove('hidden');
+    document.body.classList.add('detail-open');
+    uiRectsDirty = true;
     routeSummaryEl.classList.add('hidden');
     stopRouteTour();
     pathfinder.clear();
@@ -775,6 +828,10 @@ async function initApp() {
     });
 
     if (focusCamera) {
+      if (state.isPlan2D) {
+        state.isPlan2D = false;
+        plan2dBtn.classList.remove('active');
+      }
       const focusFl =
         state.activeFloor !== 'ALL' && fls.includes(state.activeFloor)
           ? state.activeFloor
@@ -802,6 +859,8 @@ async function initApp() {
     storesApi.setSelected(null);
     pathfinder.clear();
     detailCard.classList.add('hidden');
+    document.body.classList.remove('detail-open');
+    uiRectsDirty = true;
     routeSummaryEl.classList.add('hidden');
     document.querySelectorAll('.store-row.selected').forEach((r) => r.classList.remove('selected'));
     state.labelsDirty = true;
@@ -921,24 +980,61 @@ async function initApp() {
 
   renderer.domElement.addEventListener('pointerdown', (e) => {
     downPos = { x: e.clientX, y: e.clientY };
+    isDraggingCanvas = true;
+    clearHoverState();
+    renderer.domElement.style.cursor = 'grabbing';
     if (window.innerWidth <= 980 && !sidebarEl.classList.contains('collapsed')) {
       setSidebarCollapsed(true);
     }
   });
 
+  window.addEventListener('pointerup', () => {
+    if (isDraggingCanvas) {
+      isDraggingCanvas = false;
+      renderer.domElement.style.cursor = dragMode === 'pan' ? 'grab' : 'move';
+    }
+  });
+
+  window.addEventListener('pointercancel', () => {
+    if (isDraggingCanvas) {
+      isDraggingCanvas = false;
+      renderer.domElement.style.cursor = dragMode === 'pan' ? 'grab' : 'move';
+    }
+  });
+
   renderer.domElement.addEventListener('pointerleave', () => {
-    state.hoveredStoreId = null;
-    storesApi.setHovered(null);
-    hoverTooltip.classList.add('hidden');
+    clearHoverState();
   });
 
   renderer.domElement.addEventListener('pointermove', (e) => {
-    if (e.buttons !== 0 || e.pointerType === 'touch' || e.target !== renderer.domElement) {
-      if (!hoverTooltip.classList.contains('hidden')) hoverTooltip.classList.add('hidden');
+    if (e.buttons !== 0 || e.pointerType === 'touch' || isDraggingCanvas || e.target !== renderer.domElement) {
+      if (hoverNeedsCheck || !hoverTooltip.classList.contains('hidden')) {
+        clearHoverState();
+      }
       return;
     }
+    pendingHover = { x: e.clientX, y: e.clientY };
+    hoverNeedsCheck = true;
+  });
 
-    const hitId = hitTest(e.clientX, e.clientY);
+  function processPendingHover(nowMs) {
+    if (
+      !hoverNeedsCheck ||
+      !pendingHover ||
+      isDraggingCanvas ||
+      camTween.active ||
+      routeTour.active ||
+      activeMoves.size > 0 ||
+      heldKeys.size > 0
+    ) {
+      return;
+    }
+    if (nowMs - lastHoverCheckMs < 32) return;
+    lastHoverCheckMs = nowMs;
+    hoverNeedsCheck = false;
+
+    const { x, y } = pendingHover;
+    const hitId = hitTest(x, y);
     state.hoveredStoreId = hitId;
     storesApi.setHovered(hitId);
 
@@ -960,12 +1056,12 @@ async function initApp() {
       const locStr = s.officialLocal ? `Local ${s.officialLocal}` : `Ref. ${s.id}`;
       document.getElementById('tt-meta').textContent = `${flLabel} · ${locStr} · ${s.category}`;
       hoverTooltip.classList.remove('hidden');
-      positionTooltip(e.clientX, e.clientY);
+      positionTooltip(x, y);
     } else {
-      renderer.domElement.style.cursor = 'grab';
+      renderer.domElement.style.cursor = dragMode === 'pan' ? 'grab' : 'move';
       hoverTooltip.classList.add('hidden');
     }
-  });
+  }
 
   renderer.domElement.addEventListener('pointerup', (e) => {
     const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
@@ -985,6 +1081,10 @@ async function initApp() {
     btn.addEventListener('click', () => {
       const p = PRESETS[btn.dataset.preset];
       if (!p) return;
+      if (state.isPlan2D) {
+        state.isPlan2D = false;
+        plan2dBtn.classList.remove('active');
+      }
       if (state.exploded) {
         state.exploded = false;
         explodedBtn.classList.remove('active');
@@ -1151,6 +1251,7 @@ async function initApp() {
 
   function setDragMode(mode) {
     const isPan = mode === 'pan';
+    dragMode = isPan ? 'pan' : 'rotate';
     modePanBtn.classList.toggle('active', isPan);
     modeRotBtn.classList.toggle('active', !isPan);
     controls.mouseButtons = isPan
@@ -1172,6 +1273,11 @@ async function initApp() {
     setFloor('ALL', true);
   });
 
+  function clearAllActiveMoves() {
+    activeMoves.clear();
+    document.querySelectorAll('#nav-pad [data-move].pressing').forEach((b) => b.classList.remove('pressing'));
+  }
+
   document.querySelectorAll('#nav-pad [data-move]').forEach((btn) => {
     const act = btn.dataset.move;
     const stop = () => {
@@ -1180,8 +1286,10 @@ async function initApp() {
     };
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      btn.setPointerCapture?.(e.pointerId);
       camTween.active = false;
       stopRouteTour();
+      clearHoverState();
       activeMoves.add(act);
       btn.classList.add('pressing');
     });
@@ -1190,10 +1298,14 @@ async function initApp() {
     btn.addEventListener('pointercancel', stop);
   });
 
-  // Double-click any spot on the map to zoom smoothly right onto it!
+  window.addEventListener('pointerup', clearAllActiveMoves);
+  window.addEventListener('pointercancel', clearAllActiveMoves);
+
+  // Double-click any empty spot on the map to zoom smoothly right onto it!
   const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const dblPt = new THREE.Vector3();
   renderer.domElement.addEventListener('dblclick', (e) => {
+    if (hitTest(e.clientX, e.clientY)) return;
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1213,7 +1325,24 @@ async function initApp() {
 
   const panForward = new THREE.Vector3();
   const panRight = new THREE.Vector3();
+  const navOffset = new THREE.Vector3();
   const upAxis = new THREE.Vector3(0, 1, 0);
+
+  function clampCameraBounds() {
+    const maxY = state.exploded ? 38 : 16;
+    const cx = Math.max(-165, Math.min(130, controls.target.x));
+    const cz = Math.max(-195, Math.min(115, controls.target.z));
+    const cy = Math.max(0, Math.min(maxY, controls.target.y));
+    if (cx !== controls.target.x || cz !== controls.target.z || cy !== controls.target.y) {
+      camera.position.x += cx - controls.target.x;
+      camera.position.z += cz - controls.target.z;
+      camera.position.y += cy - controls.target.y;
+      controls.target.set(cx, cy, cz);
+    }
+    if (camera.position.y < controls.target.y + 4.5) {
+      camera.position.y = controls.target.y + 4.5;
+    }
+  }
 
   function applyContinuousNavigation(dt) {
     let moveFwd = 0;
@@ -1230,9 +1359,19 @@ async function initApp() {
     if (activeMoves.has('rotLeft') || heldKeys.has('q')) rotDir += 1;
     if (activeMoves.has('rotRight') || heldKeys.has('r')) rotDir -= 1;
 
-    if (moveFwd || moveRight) {
+    const anyNav = Boolean(moveFwd || moveRight || zoomDir || rotDir);
+    if (anyNav) {
       camTween.active = false;
       stopRouteTour();
+      clearHoverState();
+      if (state.isPlan2D) {
+        state.isPlan2D = false;
+        plan2dBtn.classList.remove('active');
+      }
+      clearActivePresetBtn();
+    }
+
+    if (moveFwd || moveRight) {
       camera.getWorldDirection(panForward);
       panForward.y = 0;
       if (panForward.lengthSq() < 1e-4) panForward.set(0, 0, -1);
@@ -1249,31 +1388,23 @@ async function initApp() {
     }
 
     if (zoomDir) {
-      camTween.active = false;
-      const offset = new THREE.Vector3().subVectors(camera.position, controls.target);
+      navOffset.subVectors(camera.position, controls.target);
       const scale = zoomDir > 0 ? 1 - 1.35 * dt : 1 + 1.35 * dt;
-      const nextLen = Math.max(controls.minDistance, Math.min(controls.maxDistance, offset.length() * scale));
-      offset.setLength(nextLen);
-      camera.position.copy(controls.target).add(offset);
+      const nextLen = Math.max(controls.minDistance, Math.min(controls.maxDistance, navOffset.length() * scale));
+      navOffset.setLength(nextLen);
+      camera.position.copy(controls.target).add(navOffset);
       state.labelsDirty = true;
     }
 
     if (rotDir) {
-      camTween.active = false;
-      const offset = new THREE.Vector3().subVectors(camera.position, controls.target);
-      offset.applyAxisAngle(upAxis, rotDir * 1.1 * dt);
-      camera.position.copy(controls.target).add(offset);
+      navOffset.subVectors(camera.position, controls.target);
+      navOffset.applyAxisAngle(upAxis, rotDir * 1.1 * dt);
+      camera.position.copy(controls.target).add(navOffset);
       state.labelsDirty = true;
     }
 
-    // Soft map bounds clamping so the user can never get lost off the map!
-    const clampedX = Math.max(-165, Math.min(130, controls.target.x));
-    const clampedZ = Math.max(-195, Math.min(115, controls.target.z));
-    if (clampedX !== controls.target.x || clampedZ !== controls.target.z) {
-      camera.position.x += clampedX - controls.target.x;
-      camera.position.z += clampedZ - controls.target.z;
-      controls.target.x = clampedX;
-      controls.target.z = clampedZ;
+    if (anyNav) {
+      syncControlsNoDamping();
     }
   }
 
@@ -1282,7 +1413,8 @@ async function initApp() {
   });
   window.addEventListener('blur', () => {
     heldKeys.clear();
-    activeMoves.clear();
+    clearAllActiveMoves();
+    isDraggingCanvas = false;
   });
 
   window.addEventListener('keydown', (e) => {
@@ -1319,6 +1451,7 @@ async function initApp() {
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
+    uiRectsDirty = true;
     state.labelsDirty = true;
   });
 
@@ -1378,7 +1511,11 @@ async function initApp() {
       const ease = 1 - Math.pow(1 - t, 3);
       camera.position.lerpVectors(camTween.startPos, camTween.endPos, ease);
       controls.target.lerpVectors(camTween.startTarget, camTween.endTarget, ease);
-      if (t >= 1) camTween.active = false;
+      camera.lookAt(controls.target);
+      if (t >= 1) {
+        camTween.active = false;
+        syncControlsNoDamping();
+      }
     } else if (routeTour.active && pathfinder.activeRoute) {
       routeTour.progress += dt / routeTour.duration;
       const t = Math.min(1, routeTour.progress);
@@ -1391,12 +1528,16 @@ async function initApp() {
         );
         camera.position.lerp(followPos, Math.min(1, dt * 4.5));
         controls.target.lerp(routeTour.lookPt, Math.min(1, dt * 6.0));
+        camera.lookAt(controls.target);
       }
       if (t >= 1) stopRouteTour();
+    } else {
+      applyContinuousNavigation(dt);
+      controls.update();
+      clampCameraBounds();
     }
 
-    applyContinuousNavigation(dt);
-    controls.update();
+    processPendingHover(performance.now());
 
     env.update(elapsed);
     mall.update(elapsed);

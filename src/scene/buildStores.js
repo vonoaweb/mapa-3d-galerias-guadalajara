@@ -371,7 +371,7 @@ export function buildStores(mallData, pbGroup, n2Group, n3Group) {
     const matches = !hasFilter || filterSet.has(rec.store.id);
 
     rec.isHighlighted = matches;
-    rec.targetY = isSel ? 0.9 : isHov ? 0.45 : hasFilter && matches ? 0.35 : 0;
+    rec.targetY = isSel ? 0.85 : hasFilter && matches ? 0.30 : 0;
     rec.targetOpacity = isSel || isHov ? 1.0 : matches ? 1.0 : 0.14;
 
     const showDetails = isSel || isHov || matches;

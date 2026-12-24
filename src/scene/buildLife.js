@@ -129,6 +129,10 @@ export function buildLivingWorld(scene, mallData, { pbGroup, n2Group, n3Group })
   const cabinInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.26, 0.44, 1.55), carGlassMat, cars.length);
   const headInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 0.16, 0.12), headMat, cars.length);
   const tailInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 0.16, 0.12), tailMat, cars.length);
+  bodyInst.frustumCulled = false;
+  cabinInst.frustumCulled = false;
+  headInst.frustumCulled = false;
+  tailInst.frustumCulled = false;
   bodyInst.castShadow = true;
 
   const palette = [
@@ -198,6 +202,8 @@ export function buildLivingWorld(scene, mallData, { pbGroup, n2Group, n3Group })
 
     const pBody = new THREE.InstancedMesh(bodyGeo, personBodyMat, count);
     const pHead = new THREE.InstancedMesh(headGeo, personHeadMat, count);
+    pBody.frustumCulled = false;
+    pHead.frustumCulled = false;
     walkers.forEach((_, i) => {
       pBody.setColorAt(i, shirtColors[(i * 3 + floorId.length) % shirtColors.length]);
       pHead.setColorAt(i, skinColors[i % skinColors.length]);
@@ -224,6 +230,7 @@ export function buildLivingWorld(scene, mallData, { pbGroup, n2Group, n3Group })
   const dropCount = 24;
   const dropMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.78 });
   const dropInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.18, 6, 6), dropMat, dropCount);
+  dropInst.frustumCulled = false;
   trafficGroup.add(dropInst);
   const drops = [];
   for (let i = 0; i < dropCount; i++) {

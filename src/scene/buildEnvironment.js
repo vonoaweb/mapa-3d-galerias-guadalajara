@@ -42,7 +42,7 @@ export function buildEnvironment(scene, mallData) {
   const groundGeo = new THREE.ShapeGeometry(groundShape);
   groundGeo.rotateX(Math.PI / 2);
   const ground = new THREE.Mesh(groundGeo, groundMat);
-  ground.position.y = -0.34;
+  ground.position.y = -0.45;
   ground.receiveShadow = true;
   envGroup.add(ground);
 
@@ -62,10 +62,10 @@ export function buildEnvironment(scene, mallData) {
   apronHole.closePath();
   apronShape.holes.push(apronHole);
 
-  const apronGeo = new THREE.ExtrudeGeometry(apronShape, { depth: 0.30, bevelEnabled: false });
+  const apronGeo = new THREE.ExtrudeGeometry(apronShape, { depth: 0.34, bevelEnabled: false });
   apronGeo.rotateX(Math.PI / 2);
   const apron = new THREE.Mesh(apronGeo, apronMat);
-  apron.position.y = -0.04;
+  apron.position.y = -0.06;
   apron.receiveShadow = true;
   envGroup.add(apron);
 
@@ -77,7 +77,7 @@ export function buildEnvironment(scene, mallData) {
     desnivelFloorMat
   );
   desnivelCourt.rotation.x = -Math.PI / 2;
-  desnivelCourt.position.set((pocket.x0 + pocket.x1) * 0.5, -4.04, (pocket.z0 + pocket.z1) * 0.5);
+  desnivelCourt.position.set((pocket.x0 + pocket.x1) * 0.5, -4.16, (pocket.z0 + pocket.z1) * 0.5);
   desnivelCourt.receiveShadow = true;
   envGroup.add(desnivelCourt);
 
@@ -109,7 +109,13 @@ export function buildEnvironment(scene, mallData) {
 
   const parkingTexDay = createParkingTexture(false);
   const parkingTexNight = createParkingTexture(true);
-  const parkingMat = new THREE.MeshStandardMaterial({ map: parkingTexDay, roughness: 0.9 });
+  const parkingMat = new THREE.MeshStandardMaterial({
+    map: parkingTexDay,
+    roughness: 0.9,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
 
   // REAL Dark-Asphalt Surface Parking Seas (North, NE east of Circular Fountain, East Costco lot, South strip)
   const lots = [
@@ -125,7 +131,7 @@ export function buildEnvironment(scene, mallData) {
     scalePlaneUVs(geo, lot.w / 14, lot.d / 14);
     const m = new THREE.Mesh(geo, parkingMat);
     m.rotation.x = -Math.PI / 2;
-    m.position.set(lot.x, -0.028, lot.z);
+    m.position.set(lot.x, -0.025, lot.z);
     m.receiveShadow = true;
     envGroup.add(m);
   }
@@ -149,7 +155,7 @@ export function buildEnvironment(scene, mallData) {
   const drivewayMat = new THREE.MeshStandardMaterial({ color: 0x56606e, roughness: 0.9 });
   const neDriveway = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), drivewayMat);
   neDriveway.rotation.x = -Math.PI / 2;
-  neDriveway.position.set(88.5, -0.022, -62);
+  neDriveway.position.set(88.5, -0.005, -62);
   neDriveway.receiveShadow = true;
   envGroup.add(neDriveway);
 
@@ -209,13 +215,20 @@ export function buildEnvironment(scene, mallData) {
       metalness: 0.12,
       transparent: true,
       opacity: 0.72,
+      depthWrite: false,
     })
   );
   neWater.position.set(fcx, 0.34, fcz);
   neWater.scale.set(1.0, 1, 1.28);
 
   // Tall central water plume + 8 peripheral arched jets (exact match to wiki_41!)
-  const jetMat = new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
+  const jetMat = new THREE.MeshBasicMaterial({
+    color: 0xf0f9ff,
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
   const neJet = new THREE.Mesh(new THREE.ConeGeometry(1.15, 4.4, 16, 1, true), jetMat);
   neJet.rotation.x = Math.PI;
   neJet.position.set(fcx, 2.55, fcz);
@@ -236,18 +249,30 @@ export function buildEnvironment(scene, mallData) {
 
   const neRipple = new THREE.Mesh(
     new THREE.RingGeometry(2.2, 2.9, 36),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.58, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.58,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
   );
   neRipple.rotation.x = -Math.PI / 2;
-  neRipple.position.set(fcx, 0.48, fcz);
+  neRipple.position.set(fcx, 0.50, fcz);
   neRipple.scale.set(1.0, 1.28, 1);
 
   const neRipple2 = new THREE.Mesh(
     new THREE.RingGeometry(2.2, 2.9, 36),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.45,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
   );
   neRipple2.rotation.x = -Math.PI / 2;
-  neRipple2.position.set(fcx, 0.49, fcz);
+  neRipple2.position.set(fcx, 0.54, fcz);
   neRipple2.scale.set(1.0, 1.28, 1);
 
   nePlazaGroup.add(ringMid, basinRim, neWater, neJet, neRipple, neRipple2);
@@ -258,11 +283,20 @@ export function buildEnvironment(scene, mallData) {
   // =========================================================================
   const garageConcreteMat = new THREE.MeshStandardMaterial({ color: 0xd9dfe7, roughness: 0.72, metalness: 0.04 });
   const garageShadowMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88 });
-  const garageDeckMat = new THREE.MeshStandardMaterial({ map: parkingTexDay, roughness: 0.88 });
+  const garageDeckMat = new THREE.MeshStandardMaterial({
+    map: parkingTexDay,
+    roughness: 0.88,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
   const northRoofMat = new THREE.MeshStandardMaterial({
     color: 0x525d6c,
     roughness: 0.84,
     side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
   });
   const bridgeGlassMat = new THREE.MeshPhysicalMaterial({
     color: 0xcbe8f8,
@@ -270,6 +304,7 @@ export function buildEnvironment(scene, mallData) {
     metalness: 0.08,
     transparent: true,
     opacity: 0.56,
+    depthWrite: false,
   });
 
   const rooftopCars = [];
@@ -309,6 +344,7 @@ export function buildEnvironment(scene, mallData) {
       garageConcreteMat,
       finPositions.length
     );
+    finInst.frustumCulled = false;
     finPositions.forEach(([fx, fy, fz], idx) => {
       dummy.position.set(fx, fy, fz);
       dummy.rotation.set(0, 0, 0);
@@ -319,7 +355,7 @@ export function buildEnvironment(scene, mallData) {
     finInst.instanceMatrix.needsUpdate = true;
     gg.add(finInst);
 
-    const topDeckY = 7.36;
+    const topDeckY = 7.42;
     const deckGeo = new THREE.PlaneGeometry(g.w - 1.4, g.d - 1.4);
     scalePlaneUVs(deckGeo, (g.w - 1.4) / 14, (g.d - 1.4) / 14);
     const topDeck = new THREE.Mesh(deckGeo, garageDeckMat);
@@ -390,8 +426,13 @@ export function buildEnvironment(scene, mallData) {
   if (northPoly && northPoly.length >= 3) {
     const ng = new THREE.Group();
     const nShape = shapeFromPoly(northPoly);
+    const ncx = northPoly.reduce((acc, p) => acc + p[0], 0) / northPoly.length;
+    const ncz = northPoly.reduce((acc, p) => acc + p[1], 0) / northPoly.length;
     const coreGeo = new THREE.ExtrudeGeometry(nShape, { depth: 6.4, bevelEnabled: false });
     coreGeo.rotateX(Math.PI / 2);
+    coreGeo.translate(-ncx, 0, -ncz);
+    coreGeo.scale(0.965, 1, 0.965);
+    coreGeo.translate(ncx, 0, ncz);
     const coreMesh = new THREE.Mesh(coreGeo, garageShadowMat);
     coreMesh.position.y = 6.4;
     ng.add(coreMesh);
@@ -466,7 +507,14 @@ export function buildEnvironment(scene, mallData) {
   islandGrass.position.set(-15.3, 0.18, 46.5);
   southPlazaGroup.add(islandCurb, islandGrass);
 
-  const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78 });
+  const stripeMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.78,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
+  });
   for (let i = -3; i <= 3; i++) {
     const s = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 3.0), stripeMat);
     s.rotation.x = -Math.PI / 2;
@@ -481,7 +529,14 @@ export function buildEnvironment(scene, mallData) {
   const roadMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.9 });
   const vallartaMat = new THREE.MeshStandardMaterial({ color: 0x525b68, roughness: 0.88 });
   const medianMat = new THREE.MeshStandardMaterial({ color: 0x74906c, roughness: 0.85 });
-  const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.55 });
+  const lineMat = new THREE.MeshBasicMaterial({
+    color: 0xf8fafc,
+    transparent: true,
+    opacity: 0.55,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
+  });
   const amberLineMat = new THREE.MeshBasicMaterial({ color: 0xf6d365, transparent: true, opacity: 0.7 });
 
   function addRoadStrip(x1, z1, x2, z2, width, yOffset, mat = roadMat) {
@@ -496,13 +551,13 @@ export function buildEnvironment(scene, mallData) {
     envGroup.add(m);
   }
 
-  addRoadStrip(98, -230, 98, 165, 16, -0.020);                 // Av. Rafael Sanzio (East)
-  addRoadStrip(-240, -222, 220, -222, 20, -0.013, vallartaMat);// Av. Ignacio L. Vallarta (North Highway)
-  addRoadStrip(-160, -222, -148.5, -18.8, 12, -0.020);         // C. Toulouse Lautrec (West beside Sam's & Walmart!)
-  addRoadStrip(-148.5, -18.8, -137.0, 145, 12, -0.020);        // Av. Piotr Ilich Tchaikovsky (SW beside Cinépolis!)
-  addRoadStrip(-139, 101, 94, 101, 12, -0.013);                // C. Claude Debussy (South — terminates at Sanzio)
-  addRoadStrip(-14.2, 88, -14.2, 145, 11, -0.020);             // C. Johannes Brahms (South feeder)
-  addRoadStrip(-142, 142, 185, 142, 13, -0.013);               // C. Johann Sebastián Bach (South arterial)
+  addRoadStrip(98, -230, 98, 165, 16, 0.01);                  // Av. Rafael Sanzio (East, N-S)
+  addRoadStrip(-240, -222, 220, -222, 20, 0.03, vallartaMat);  // Av. Ignacio L. Vallarta (North Highway, E-W)
+  addRoadStrip(-160, -222, -148.5, -18.8, 12, 0.01);           // C. Toulouse Lautrec (West beside Sam's & Walmart, N-S)
+  addRoadStrip(-148.5, -18.8, -137.0, 145, 12, 0.01);          // Av. Piotr Ilich Tchaikovsky (SW beside Cinépolis, N-S)
+  addRoadStrip(-139, 101, 94, 101, 12, 0.03);                  // C. Claude Debussy (South — terminates at Sanzio, E-W)
+  addRoadStrip(-14.2, 88, -14.2, 145, 11, 0.01);               // C. Johannes Brahms (South feeder, N-S)
+  addRoadStrip(-142, 142, 185, 142, 13, 0.03);                 // C. Johann Sebastián Bach (South arterial, E-W)
 
   // REAL INTERNAL ROAD: Camino Suburbia/Walmart <-> Plaza Galerías <-> Estac. Norte <-> Glorieta Fuente <-> Av. Sanzio
   const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xd9dde3, roughness: 0.85 });
@@ -514,33 +569,34 @@ export function buildEnvironment(scene, mallData) {
     [ 42.5,  -40.9,  98.0, -40.9, 10.5], // Main North entry from Av. Rafael Sanzio into Roundabout
   ];
   for (const [rx1, rz1, rx2, rz2, rw] of internalRoadSpecs) {
-    // Crisp concrete sidewalks framing each internal drive lane
-    addRoadStrip(rx1, rz1, rx2, rz2, rw + 2.4, -0.018, sidewalkMat);
-    addRoadStrip(rx1, rz1, rx2, rz2, rw, -0.010, accessAsphaltMat);
+    const isHorizontal = Math.abs(rz2 - rz1) < 1;
+    // Crisp concrete sidewalks & staggered asphalt heights so L-junctions never Z-fight
+    addRoadStrip(rx1, rz1, rx2, rz2, rw + 2.4, isHorizontal ? -0.008 : -0.002, sidewalkMat);
+    addRoadStrip(rx1, rz1, rx2, rz2, rw, isHorizontal ? 0.022 : 0.036, accessAsphaltMat);
   }
   // Dashed white lane divider along Camino Suburbia <-> Galerías & Sanzio entry
   for (let x = -142; x <= -64; x += 8.5) {
     const dsh = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.24), lineMat);
     dsh.rotation.x = -Math.PI / 2;
-    dsh.position.set(x, 0.012, -40.5);
+    dsh.position.set(x, 0.065, -40.5);
     envGroup.add(dsh);
   }
   for (let z = -86; z <= -46; z += 8.5) {
     const dsh = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 4.2), lineMat);
     dsh.rotation.x = -Math.PI / 2;
-    dsh.position.set(-58.5, 0.012, z);
+    dsh.position.set(-58.5, 0.065, z);
     envGroup.add(dsh);
   }
   for (let x = -52; x <= 26; x += 8.5) {
     const dsh = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.24), lineMat);
     dsh.rotation.x = -Math.PI / 2;
-    dsh.position.set(x, 0.012, -91.5);
+    dsh.position.set(x, 0.065, -91.5);
     envGroup.add(dsh);
   }
   for (let x = 48; x <= 90; x += 8.0) {
     const dsh = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 0.24), lineMat);
     dsh.rotation.x = -Math.PI / 2;
-    dsh.position.set(x, 0.012, -40.9);
+    dsh.position.set(x, 0.065, -40.9);
     envGroup.add(dsh);
   }
   // Zebra pedestrian crosswalks linking Suburbia/Walmart <-> Galerías North walkway
@@ -548,7 +604,7 @@ export function buildEnvironment(scene, mallData) {
     for (let k = -3; k <= 3; k++) {
       const zBar = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 4.4), stripeMat);
       zBar.rotation.x = -Math.PI / 2;
-      zBar.position.set(cxCross + k * 1.45, 0.015, -40.5);
+      zBar.position.set(cxCross + k * 1.45, 0.065, -40.5);
       envGroup.add(zBar);
     }
   }
@@ -556,7 +612,7 @@ export function buildEnvironment(scene, mallData) {
   for (let k = -2; k <= 2; k++) {
     const zBar = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.72), stripeMat);
     zBar.rotation.x = -Math.PI / 2;
-    zBar.position.set(85.5, 0.015, -40.9 + k * 1.5);
+    zBar.position.set(85.5, 0.065, -40.9 + k * 1.5);
     envGroup.add(zBar);
   }
 
@@ -571,8 +627,9 @@ export function buildEnvironment(scene, mallData) {
   const dashGeo = new THREE.PlaneGeometry(0.3, 4.8);
   dashGeo.rotateX(-Math.PI / 2);
   const dashInst = new THREE.InstancedMesh(dashGeo, lineMat, dashCoords.length);
+  dashInst.frustumCulled = false;
   dashCoords.forEach(([dx, dz], idx) => {
-    dummy.position.set(dx, 0.008, dz);
+    dummy.position.set(dx, 0.065, dz);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
@@ -658,6 +715,8 @@ export function buildEnvironment(scene, mallData) {
 
   const chassisInst = new THREE.InstancedMesh(chassisGeo, carChassisMat, allCars.length);
   const cabinInst = new THREE.InstancedMesh(cabinGeo, carCabinMat, allCars.length);
+  chassisInst.frustumCulled = false;
+  cabinInst.frustumCulled = false;
   chassisInst.castShadow = true;
   chassisInst.receiveShadow = true;
 
@@ -729,6 +788,8 @@ export function buildEnvironment(scene, mallData) {
 
   const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCoords.length);
   const leafInst = new THREE.InstancedMesh(leafGeo, leafMat, treeCoords.length * 3);
+  trunkInst.frustumCulled = false;
+  leafInst.frustumCulled = false;
   leafInst.castShadow = true;
 
   const sagePalette = [
@@ -779,6 +840,9 @@ export function buildEnvironment(scene, mallData) {
   const poleInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.14, 6.2, 6), poleMat, lampCoords.length);
   const headInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.2, 0.4), poleMat, lampCoords.length);
   const bulbInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.84, 0.12, 0.3), lampBulbMat, lampCoords.length);
+  poleInst.frustumCulled = false;
+  headInst.frustumCulled = false;
+  bulbInst.frustumCulled = false;
   lampCoords.forEach(([lx, lz], i) => {
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
@@ -814,8 +878,6 @@ export function buildEnvironment(scene, mallData) {
       const rip2 = 1.0 + p2 * 1.15;
       neRipple2.scale.set(rip2, rip2 * 1.28, 1);
       neRipple2.material.opacity = 0.44 * (1.0 - p2);
-      // Gentle breeze sway on royal palms
-      palmsGroup.rotation.z = Math.sin(elapsed * 0.85) * 0.008;
     },
     setTheme(isNight) {
       groundMat.color.setHex(isNight ? 0x0b1220 : 0xdce1e7);
@@ -875,6 +937,9 @@ export function createInstancedRoyalPalms(specs, baseY = 0) {
   const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
   const crownInst = new THREE.InstancedMesh(crownGeo, crownMat, count);
   const frondInst = new THREE.InstancedMesh(frondGeo, frondMat, count * 7);
+  trunkInst.frustumCulled = false;
+  crownInst.frustumCulled = false;
+  frondInst.frustumCulled = false;
   trunkInst.castShadow = true;
   frondInst.castShadow = true;
 
